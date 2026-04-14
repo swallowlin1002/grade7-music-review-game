@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>七年級音樂期末大闖關：音樂王者爭霸戰</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .btn-option {
+            transition: all 0.2s;
+        }
+        .btn-option:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn-option:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .medal-animation {
+            animation: bounceIn 1s;
+        }
+
+        @keyframes bounceIn {
+            0%, 20%, 40%, 60%, 80%, 100% {
+                -webkit-animation-timing-function: cubic-bezier(0.215, 0.610, 0.355, 1.000);
+                animation-timing-function: cubic-bezier(0.215, 0.610, 0.355, 1.000);
+            }
+            0% { opacity: 0; transform: scale3d(.3, .3, .3); }
+            20% { transform: scale3d(1.1, 1.1, 1.1); }
+            40% { transform: scale3d(.9, .9, .9); }
+            60% { opacity: 1; transform: scale3d(1.03, 1.03, 1.03); }
+            80% { transform: scale3d(.97, .97, .97); }
+            100% { opacity: 1; transform: scale3d(1, 1, 1); }
+        }
+    </style>
+<script defer data-domain="black-zabrina-80.tiiny.site" src="https://analytics.tiiny.site/js/plausible.js"></script></head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-2xl">
+        
+        <!-- 頁面 1: 開始畫面 -->
+        <div id="start-screen" class="glass-panel p-8 text-center fade-in">
+            <h1 class="text-4xl font-bold text-indigo-800 mb-6">🎵 音樂王者爭霸戰 🎵</h1>
+            <div class="bg-indigo-50 rounded-lg p-6 mb-6 text-left border-l-4 border-indigo-500">
+                <h3 class="text-xl font-bold text-indigo-700 mb-2"><i class="fas fa-exclamation-circle mr-2"></i>闖關說明</h3>
+                <ul class="list-decimal list-inside text-gray-700 space-y-2">
+                    <li>共有 <strong>五大關卡</strong>，每關 20 題。</li>
+                    <li><strong>殊死戰模式</strong>：只要答錯一題，該關卡必須 <span class="text-red-600 font-bold">從頭開始</span>！</li>
+                    <li>遊戲將全程計時，請在準確的前提下展現速度。</li>
+                    <li>每過一關可獲得一枚獎牌。</li>
+                </ul>
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-bold mb-2" for="student-id">
+                    請輸入班級座號 (5碼，例：10105)
+                </label>
+                <input id="student-id" type="text" maxlength="5" class="shadow appearance-none border rounded w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-center text-xl tracking-widest" placeholder="10101">
+                <p id="error-msg" class="text-red-500 text-sm mt-2 hidden">請輸入正確的 5 碼數字！</p>
+            </div>
+
+            <button onclick="startGame()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full text-xl shadow-lg transition transform hover:scale-105">
+                開始挑戰 <i class="fas fa-play ml-2"></i>
+            </button>
+        </div>
+
+        <!-- 頁面 2: 遊戲進行中 -->
+        <div id="game-screen" class="glass-panel p-6 hidden relative">
+            <!-- 頂部資訊列 -->
+            <div class="flex justify-between items-center mb-6 border-b pb-4">
+                <div>
+                    <span class="text-sm text-gray-500 block">挑戰者</span>
+                    <span id="display-id" class="font-bold text-indigo-600"></span>
+                </div>
+                <div class="text-center">
+                    <span class="text-sm text-gray-500 block">關卡</span>
+                    <span id="level-indicator" class="font-bold text-xl text-purple-600">1 / 5</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-sm text-gray-500 block">時間</span>
+                    <span id="timer" class="font-mono font-bold text-xl text-red-500">00:00</span>
+                </div>
+            </div>
+
+            <!-- 進度條 -->
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- 題目區域 -->
+            <div id="question-container" class="mb-8 fade-in">
+                <div class="flex justify-between items-end mb-4">
+                    <h2 class="text-xl font-bold text-gray-800" id="question-text">題目載入中...</h2>
+                    <span class="text-sm text-gray-500" id="question-counter">1/20</span>
+                </div>
+                <div id="options-container" class="space-y-3">
+                    <!-- 選項將由 JS 生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 答錯視窗 (Modal) -->
+        <div id="wrong-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4">
+            <div class="bg-white rounded-lg p-8 max-w-md w-full text-center shadow-2xl animate-bounce-in">
+                <div class="text-red-500 text-6xl mb-4"><i class="fas fa-times-circle"></i></div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">挑戰失敗！</h2>
+                <p class="text-gray-600 mb-4">這一關必須從頭來過了...</p>
+                
+                <div class="bg-red-50 border border-red-200 rounded p-4 mb-6 text-left">
+                    <p class="text-sm text-gray-500 mb-1">正確答案是：</p>
+                    <p id="correct-answer-text" class="font-bold text-green-600 text-lg mb-2"></p>
+                    <p class="text-sm text-gray-500 mb-1">詳解：</p>
+                    <p id="explanation-text" class="text-gray-700"></p>
+                </div>
+
+                <button onclick="restartLevel()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-full w-full">
+                    <i class="fas fa-redo mr-2"></i> 重新開始本關
+                </button>
+            </div>
+        </div>
+
+        <!-- 關卡完成視窗 -->
+        <div id="level-complete-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50 p-4">
+            <div class="bg-white rounded-lg p-8 max-w-md w-full text-center shadow-2xl">
+                <div class="text-yellow-400 text-6xl mb-4 medal-animation"><i class="fas fa-medal"></i></div>
+                <h2 class="text-2xl font-bold text-indigo-800 mb-2" id="level-complete-title">恭喜通關！</h2>
+                <p class="text-gray-600 mb-6">獲得 <span id="badge-name" class="font-bold text-yellow-600"></span> 徽章！</p>
+                <button onclick="nextLevel()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full w-full shadow-lg">
+                    進入下一關 <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 遊戲結束畫面 -->
+        <div id="end-screen" class="glass-panel p-8 text-center hidden fade-in">
+            <div class="text-yellow-500 text-6xl mb-4"><i class="fas fa-trophy"></i></div>
+            <h1 class="text-3xl font-bold text-indigo-800 mb-2">恭喜你闖關成功！</h1>
+            <p class="text-gray-600 mb-6">你是真正的音樂知識王者！</p>
+            
+            <div class="bg-white rounded-lg p-6 shadow-inner mb-6 mx-auto max-w-xs">
+                <p class="text-gray-500 text-sm mb-1">班級座號</p>
+                <p id="final-id" class="text-2xl font-bold text-gray-800 mb-4"></p>
+                
+                <p class="text-gray-500 text-sm mb-1">闖關花費總時間</p>
+                <p id="final-time" class="text-3xl font-mono font-bold text-indigo-600"></p>
+            </div>
+
+            <div class="flex justify-center space-x-2 mb-4">
+                <i class="fas fa-medal text-yellow-400 text-2xl" title="節奏大師"></i>
+                <i class="fas fa-medal text-gray-400 text-2xl" title="讀譜神探"></i>
+                <i class="fas fa-medal text-yellow-600 text-2xl" title="美聲歌王"></i>
+                <i class="fas fa-medal text-blue-400 text-2xl" title="直笛博士"></i>
+                <i class="fas fa-medal text-purple-400 text-2xl" title="指法大師"></i>
+            </div>
+
+            <p class="text-red-500 font-bold mb-6 animate-pulse">請截圖此畫面並上傳，作為期末加分依據！</p>
+            
+            <button onclick="location.reload()" class="text-gray-500 hover:text-gray-700 underline text-sm">
+                回到首頁
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 題庫資料 ---
+        const quizData = [
+            {
+                title: "第一關：節奏大師",
+                badge: "節奏大師",
+                questions: [
+                    { q: "全音符（Whole Note）通常以幾拍計算？", options: ["2拍", "1拍", "4拍", "0.5拍"], ans: 2, exp: "在常見拍號中，全音符時值為4拍。" },
+                    { q: "二分音符（Dotted Half Note）共有幾拍？", options: ["2拍", "3拍", "4拍", "1.5拍"], ans: 0, exp: "二分音符(2拍)。" },
+                    { q: "下列哪一個音符的時值是「半拍」？", options: ["四分音符", "八分音符", "十六分音符", "全音符"], ans: 1, exp: "八分音符的時值為 1/2 拍。" },
+                    { q: "「四分休止符」的形狀長得像什麼？", options: ["閃電 (或是像海鷗)", "倒過來的帽子", "正放的帽子", "像數字7"], ans: 0, exp: "四分休止符形狀呈現閃電狀。" },
+                    { q: "兩個八分音符加起來的長度，等於幾個四分音符？", options: ["1個", "2個", "3個", "4個"], ans: 0, exp: "0.5 + 0.5 = 1拍，即一個四分音符。" },
+                    { q: "在五線譜上，符桿朝上的音符，符桿應畫在符頭的哪一邊？", options: ["左邊", "右邊", "中間", "隨便畫"], ans: 1, exp: "符桿朝上時，應位於符頭的右側 (口訣：上右下左)。" },
+                    { q: "全休止符的形狀像什麼？", options: ["倒掛的帽子 (掛在第四線)", "正放的帽子 (停在第三線)", "閃電", "逗號"], ans: 0, exp: "全休止符像是倒掛在第四線下的帽子。" },
+                    { q: "十六分音符有幾條符尾？", options: ["1條", "2條", "3條", "沒有符尾"], ans: 1, exp: "十六分音符有兩條符尾。" },
+                    { q: "二分休止符通常位於五線譜的第幾線上？", options: ["第一線", "第二線", "第三線", "第四線"], ans: 2, exp: "二分休止符像帽子一樣放在第三線上。" },
+                    { q: "時值比例題：1個全音符 = 幾個十六分音符？", options: ["4個", "8個", "16個", "32個"], ans: 2, exp: "4拍 / 0.25拍 = 16。" },
+                    { q: "形狀像數字「逗號」的休止符是？", options: ["四分休止符", "八分休止符", "十六分休止符", "二分休止符"], ans: 1, exp: "八分休止符形狀像 7。" },
+                    { q: "音符構造中，連接著符頭的垂直線稱為？", options: ["符尾", "符槓", "符桿", "符腳"], ans: 2, exp: "垂直線為符桿。" },
+                    { q: "若以四分音符為一拍，附點四分音符是幾拍？", options: ["1拍", "1.5拍", "2拍", "3拍"], ans: 1, exp: "1 + 0.5 = 1.5拍。" },
+                    { q: "下列哪個音符時值最短？", options: ["二分音符", "四分音符", "八分音符", "十六分音符"], ans: 3, exp: "十六分音符為1/4拍，是最短的。" },
+                    { q: "休止符金字塔中，二分休止符休息幾拍？", options: ["4拍", "2拍", "1拍", "0.5拍"], ans: 1, exp: "二分休止符休息2拍。" },
+                    { q: "畫在第三線以上的音符，符桿通常要？", options: ["朝上", "朝下", "消失", "變成波浪狀"], ans: 1, exp: "為了樂譜美觀與整齊，第三線以上符桿通常朝下。" },
+                    { q: "三十二分音符的時值是幾拍？", options: ["1/2拍", "1/4拍", "1/8拍", "1/16拍"], ans: 2, exp: "三十二分音符是1/8拍。" },
+                    { q: "全音符的符頭是實心還是空心？", options: ["實心", "空心", "半透明", "有顏色的"], ans: 1, exp: "全音符只有一個空心的符頭。" },
+                    { q: "四分音符 + 四分休止符 = 總共幾拍？", options: ["1拍", "2拍", "3拍", "4拍"], ans: 1, exp: "1拍(音) + 1拍(休) = 2拍。" },
+                    { q: "兩個十六分音符連在一起時，上方會有幾條符桿？", options: ["1條", "2條", "3條", "4條"], ans: 1, exp: "十六分音符有兩條符尾，連寫時變成兩條符槓。" }
+                ]
+            },
+            {
+                title: "第二關：記譜神探",
+                badge: "讀譜神探",
+                questions: [
+                    { q: "高音譜記號又稱為？", options: ["F譜號", "G譜號", "C譜號", "D譜號"], ans: 1, exp: "高音譜記號源自字母G的變體，定出G音的位置。" },
+                    { q: "低音譜記號又稱為？", options: ["F譜號", "G譜號", "C譜號", "A譜號"], ans: 0, exp: "低音譜記號源自字母F，定出F音的位置。" },
+                    { q: "中音譜記號（C譜號）主要給哪種樂器使用？", options: ["小提琴", "中提琴", "大提琴", "低音提琴"], ans: 1, exp: "中音譜記號常縮寫為中提琴譜號。" },
+                    { q: "在高音譜表中，下加一線的音唱名是？", options: ["Do", "Re", "Mi", "Fa"], ans: 0, exp: "高音譜表下加一線為中央C (Do)。" },
+                    { q: "音名「C」對應的唱名是？", options: ["La", "So", "Do", "Fa"], ans: 2, exp: "C=Do, D=Re, E=Mi..." },
+                    { q: "音名「A」對應的唱名是？", options: ["Do", "Mi", "La", "Si"], ans: 2, exp: "A=La。" },
+                    { q: "簡譜中的數字「1」代表什麼音？", options: ["Do", "Re", "Mi", "Fa"], ans: 0, exp: "簡譜以1-7代表Do-Si。" },
+                    { q: "簡譜中的數字「0」代表什麼？", options: ["高音Do", "低音So", "休止符", "強音"], ans: 2, exp: "0在簡譜中表示休止符。" },
+                    { q: "結合高音譜表與低音譜表，主要給鋼琴使用的是？", options: ["小譜表", "大譜表", "中譜表", "聯合譜表"], ans: 1, exp: "結合高音與低音譜記號稱為大譜表。" },
+                    { q: "五線譜中，音越高，位置越？", options: ["低", "高", "不一定", "靠左"], ans: 1, exp: "五線譜位置越高代表音高越高。" },
+                    { q: "簡譜中，數字上方加一個點，代表？", options: ["低八度", "高八度", "延長", "斷奏"], ans: 1, exp: "數字上加點表示高音域。" },
+                    { q: "簡譜中，數字下方加一個點，代表？", options: ["低八度", "高八度", "重音", "漸強"], ans: 0, exp: "數字下加點表示低音域。" },
+                    { q: "音名「G」對應的唱名是？", options: ["Fa", "Sol", "La", "Si"], ans: 1, exp: "G=Sol。" },
+                    { q: "在低音譜表中，中央C（Do）位於？", options: ["第二間", "第五線", "上加一線", "下加一線"], ans: 2, exp: "低音譜表的中央C位於譜表上方加一線上。" },
+                    { q: "簡譜「5 - - -」代表幾拍？", options: ["1拍", "2拍", "3拍", "4拍"], ans: 3, exp: "數字加三條橫線，共4拍 (全音符)。" },
+                    { q: "簡譜「3」下面加一條橫線，代表？", options: ["四分音符", "八分音符", "二分音符", "全音符"], ans: 1, exp: "下方加一條減時線，時值減半，為八分音符。" },
+                    { q: "C大調音階中，Fa的音名是？", options: ["C", "D", "E", "F"], ans: 3, exp: "F=Fa。" },
+                    { q: "高音譜記號畫圈的起點是在五線譜的第幾線？", options: ["第一線", "第二線", "第三線", "第四線"], ans: 1, exp: "G譜號起筆於第二線(G音)。" },
+                    { q: "低音譜記號的兩個小圓點，夾住的是第幾線？", options: ["第三線", "第四線", "第五線", "第二線"], ans: 1, exp: "F譜號的兩個點夾住第四線(F音)。" },
+                    { q: "簡譜中「1 2 3 4 5 6 7」對應的音名序列是？", options: ["A B C D E F G", "C D E F G A B", "G A B C D E F", "F G A B C D E"], ans: 1, exp: "1=C, 2=D, ... 7=B。" }
+                ]
+            },
+            {
+                title: "第三關：美聲歌王",
+                badge: "美聲歌王",
+                questions: [
+                    { q: "變聲期之前，男女生的聲音統稱為？", options: ["假聲", "童聲", "混聲", "氣聲"], ans: 1, exp: "變聲期前稱為童聲，音色清脆。" },
+                    { q: "變聲期時，男生的聲帶會發生什麼變化，導致聲音變低？", options: ["變短、變薄", "變長、變厚", "消失", "沒有變化"], ans: 1, exp: "男性喉嚨變大，聲帶變寬、變厚，震動頻率減少，音調變低。" },
+                    { q: "下列哪一個器官屬於「發聲器官」？", options: ["肺", "聲帶", "舌頭", "鼻腔"], ans: 1, exp: "聲帶是主要的發聲器官。" },
+                    { q: "下列哪一個器官屬於「啟動器官」（動力來源）？", options: ["牙齒", "肺、橫膈", "咽喉", "嘴唇"], ans: 1, exp: "肺與橫膈負責呼吸動力。" },
+                    { q: "唱高音時，主要運用的共鳴腔體是？", options: ["胸腔共鳴", "口腔共鳴", "頭腔共鳴", "腹腔共鳴"], ans: 2, exp: "頭腔共鳴是唱高音時必須用到的。" },
+                    { q: "唱低音時，主要發揮作用的共鳴是？", options: ["頭腔共鳴", "胸腔共鳴", "鼻腔共鳴", "假音"], ans: 1, exp: "低音時胸腔共鳴發揮作用。" },
+                    { q: "女高音的英文名稱是？", options: ["Alto", "Soprano", "Tenor", "Bass"], ans: 1, exp: "Soprano 為女高音。" },
+                    { q: "歌劇《魔笛》中的「夜后」，屬於哪一種女高音？", options: ["抒情女高音", "戲劇女高音", "花腔女高音", "流行女高音"], ans: 2, exp: "夜后需要唱出極高且快速的音符，屬花腔女高音。" },
+                    { q: "歌劇《卡門》中的主角卡門，屬於哪種音域？", options: ["女高音", "次女高音 (女中音)", "女低音", "男高音"], ans: 1, exp: "卡門是次女高音 (Mezzo Soprano) 的代表角色。" },
+                    { q: "著名的詠嘆調〈公主徹夜未眠〉(Nessun Dorma) 是由哪種聲音演唱？", options: ["男低音", "男中音", "男高音", "女高音"], ans: 2, exp: "這是男高音 (Tenor) 的經典曲目。" },
+                    { q: "男低音的英文是？", options: ["Baritone", "Tenor", "Bass", "Alto"], ans: 2, exp: "Bass 為男低音。" },
+                    { q: "介於男高音與男低音之間，音色既明亮又沉著的是？", options: ["次女高音", "男中音", "假聲男高音", "童聲"], ans: 1, exp: "男中音 (Baritone) 兼具兩者特質。" },
+                    { q: "「A Cappella」指的是什麼演唱形式？", options: ["搖滾樂團", "無伴奏合唱", "獨唱", "歌劇"], ans: 1, exp: "A Cappella 是純粹運用人聲的無伴奏合唱。" },
+                    { q: "A Cappella 起源於哪裡？", options: ["美國百老匯", "中世紀歐洲教堂", "非洲部落", "台灣原住民"], ans: 1, exp: "由中世紀歐洲教堂發展而來，最初是清唱聖歌。" },
+                    { q: "現代阿卡貝拉常加入哪種技巧來模擬擊樂器？", options: ["B-box (Vocal Percussion)", "吹口哨", "拍手", "跺腳"], ans: 0, exp: "以人聲模擬擊樂器 (Vocal Percussion / B-box)。" },
+                    { q: "下列哪個是台灣著名的無伴奏合唱團體？", options: ["五月天", "歐開合唱團", "蘇打綠", "草東沒有派對"], ans: 1, exp: "歐開合唱團 (O-Kai Singers) 是台灣著名阿卡貝拉團體。" },
+                    { q: "兩個人以上演唱「相同」的旋律，稱為？", options: ["獨唱", "齊唱", "重唱", "合唱"], ans: 1, exp: "多人唱同一旋律為齊唱 (Unison)。" },
+                    { q: "合唱團員包括男生和女生的組合，稱為？", options: ["童聲合唱", "同聲合唱", "混聲合唱", "獨唱"], ans: 2, exp: "包含男女生為混聲合唱。" },
+                    { q: "唱好歌的三條件不包含下列哪項？", options: ["準確的音準", "穩定的速度", "昂貴的麥克風", "依照音域選曲"], ans: 2, exp: "三條件為音準、速度、選曲。麥克風是輔助工具。" },
+                    { q: "哪種輔助工具可以用來確保「音高」準確？", options: ["節拍器", "調音器", "麥克風", "錄音機"], ans: 1, exp: "調音器用於尋找準確音高。" }
+                ]
+            },
+            {
+                title: "第四關：直笛時光機",
+                badge: "直笛博士",
+                questions: [
+                    { q: "直笛家族中，音域最高、體型最小的是？", options: ["高音笛 (Soprano)", "超高音直笛 (Sopranino)", "中音笛 (Alto)", "低音笛 (Bass)"], ans: 1, exp: "Sopranino 是名單中最小、最高的。" },
+                    { q: "我們國中音樂課最常用的直笛是哪一種？", options: ["超高音笛", "中音笛", "低音笛", "倍低音笛"], ans: 1, exp: "國中階段通常吹奏中音笛 (Alto)；國小多為高音笛 (Soprano)。" },
+                    { q: "直笛發展的「黃金時期」是在哪個年代？", options: ["11-14世紀（文藝復興）", "17-18世紀 (巴洛克時期)", "19世紀", "14世紀以前"], ans: 1, exp: "17-18世紀是直笛的黃金時期，巴洛克笛。" },
+                    { q: "在18、19世紀，直笛一度沒落，被哪種樂器取代？", options: ["薩克斯風", "長笛", "小提琴", "鋼琴"], ans: 1, exp: "被音量更大、表現力更強的長笛(橫笛)取代。" },
+                    { q: "直笛的英文名稱是？", options: ["Flute", "Recorder", "Clarinet", "Oboe"], ans: 1, exp: "Recorder 是直笛的英文。" },
+                    { q: "直笛在20世紀復甦的主要原因之一是？", options: ["只能用木頭製作", "塑膠笛大量生產，適合教學", "電腦音樂的流行", "變成打擊樂器"], ans: 1, exp: "20世紀因塑膠笛大量生產與推廣而復甦。" },
+                    { q: "直笛的構造主要分為幾個部分？", options: ["1個", "2個", "3個", "4個"], ans: 2, exp: "頭部管、中部管、足部管。" },
+                    { q: "吹奏直笛時，左手應該放在？", options: ["上方", "下方", "隨便放", "插口袋"], ans: 0, exp: "直笛標準姿勢為左手在上，右手在下。" },
+                    { q: "直笛的發聲原理是氣流切過哪裡產生震動？", options: ["笛身", "笛唇", "指孔", "足部"], ans: 1, exp: "氣流通過吹氣孔切過笛唇發聲。" },
+                    { q: "Tenor Recorder 是指哪種直笛？", options: ["高音笛", "中音笛", "次中音笛", "低音笛"], ans: 2, exp: "Tenor 是次中音。" },
+                    { q: "Bass Recorder 是指哪種直笛？", options: ["高音笛", "中音笛", "次中音笛", "低音笛"], ans: 3, exp: "Bass 是低音。" },
+                    { q: "Soprano Recorder 是指哪種直笛？", options: ["高音笛", "中音笛", "次中音笛", "低音笛"], ans: 0, exp: "Soprano 是高音。" },
+                    { q: "文藝復興時期的直笛，特點是？", options: ["只有一個孔", "整體構造較單一，管徑較粗", "用金屬做的", "沒有吹嘴"], ans: 1, exp: "15-16世紀成熟期，文藝復興笛。" },
+                    { q: "直笛家族中，脖子彎彎的、像拐杖糖通常是哪一種？", options: ["超高音笛", "高音笛", "低音笛", "中音笛"], ans: 2, exp: "低音笛因長度較長，吹嘴處常有彎管設計以便吹奏。" },
+                    { q: "直笛在早期（11-14世紀）的發展階段是？", options: ["衰弱", "醞釀與發展", "黃金時期", "復甦"], ans: 1, exp: "這時期是醞釀與發展期，從單音到三個笛孔。" },
+                    { q: "中音直笛 (Alto) 的最低音（全部手指按住）是哪個音？", options: ["C (Do)", "F (Fa)", "G (Sol)", "A (La)"], ans: 1, exp: "中音笛是F調樂器，全按是F音。" },
+                    { q: "高音直笛 (Soprano) 的最低音（全部手指按住）是哪個音？", options: ["C (Do)", "F (Fa)", "G (Sol)", "A (La)"], ans: 0, exp: "高音笛是C調樂器。" },
+                    { q: "直笛的音色通常被形容為？", options: ["尖銳刺耳", "純淨、像鳥叫聲", "低沉沙啞", "金屬感重"], ans: 1, exp: "直笛音色純淨，常用於模仿鳥鳴。" },
+                    { q: "直笛屬於哪一類樂器？", options: ["銅管樂器", "木管樂器", "弦樂器", "打擊樂器"], ans: 1, exp: "直笛傳統上是木製，靠空氣柱振動，屬木管。" },
+                    { q: "為了保養直笛，吹奏完應該？", options: ["用水大力沖洗", "放在太陽下曬乾", "清除管內口水並陰乾", "噴酒精"], ans: 2, exp: "使用通條布清除水氣並自然陰乾是正確保養方式。" }
+                ]
+            },
+            {
+                title: "第五關：指法達人",
+                badge: "指法大師",
+                questions: [
+                    { q: "中音笛全按（左手0123 + 右手4567）吹出的音是？", options: ["中央C(Do)", "低音F (Fa)", "低音G(Sol)", "高音C(Do)"], ans: 1, exp: "中音笛為F調，全按為F。" },
+                    { q: "中音笛吹奏「Sol」時，左手的哪些手指要放開？", options: ["全部按住", "放開第013孔", "放開第012孔", "放開第01孔"], ans: 1, exp: "G音指法為 2--。" },
+                    { q: "中音笛的「Do」(C)，指法是？", options: ["01234567", "0123", "0123 456", "01234567 (全部按住)"], ans: 1, exp: "中音笛的C指法為 0123 ---- (左手全按)。" },
+                    { q: "中音笛的「Fa」(F)，左手拇指(0孔)要如何？", options: ["全按", "按一半 (掐指)", "放開", "不一定"], ans: 0, exp: "拇指要全按，高音才要按一半。" },
+                    { q: "吹奏中音笛的「Mi」(E) 音時，左手手指呈現什麼形狀？", options: ["像是比「ok」的形狀", "全部放開", "全部按住", "只按第4孔"], ans: 0, exp: "中音直笛Mi (指法 01)，左手像比ok。" },
+                    { q: "中音笛指法代號「0」代表哪一根手指？", options: ["左手食指", "左手拇指", "右手拇指", "右手食指"], ans: 1, exp: "0代表背後的孔，用左手拇指按。" },
+                    { q: "中音笛指法代號「4」代表哪一根手指？", options: ["左手無名指", "右手食指", "右手中指", "左手小指"], ans: 1, exp: "左手123，右手4567，4是右手食指。" },
+                    { q: "如果要吹出清亮的高音，氣息應該？", options: ["越強越好", "緩慢且溫柔", "快速且集中", "斷斷續續"], ans: 2, exp: "高音需要較急且集中的氣流（Tu）。" },
+                    { q: "中音笛的 D (Re) 音指法是？", options: ["012", "01", "0123", "0123 45"], ans: 0, exp: "D音指法為 012 ----。" },
+                    { q: "吹奏時若發出「怪叫聲」，最可能的原因是？", options: ["笛子太貴", "手指沒按緊孔洞導致漏風", "天氣太熱", "譜看錯了"], ans: 1, exp: "指孔未完全覆蓋是走音的主因。" },
+                    { q: "中音笛的 E (Mi) 音指法是？", options: ["0123 4", "0123 45", "0123", "01"], ans: 3, exp: "E音指法為 01--。" },
+                    { q: "中音笛指法代號「2」代表哪一根手指？", options: ["拇指", "食指", "中指", "無名指"], ans: 2, exp: "2代表中指。" },
+                    { q: "右手小指負責按的是第幾孔？", options: ["第4孔", "第5孔", "第6孔", "第7孔"], ans: 3, exp: "第7孔由右手小指控制。" },
+                    { q: "下列哪一個音在中音笛上不需要按左手拇指(0孔)？", options: ["Mi", "Sol", "Re", "Fa"], ans: 1, exp: "Sol指法僅按第2孔，背孔放開。" },
+                    { q: "運舌技巧「Tu」主要是為了？", options: ["讓聲音斷掉", "讓聲音清晰", "清口水", "讓手指放鬆"], ans: 1, exp: "運舌(Tonguing)是為了讓每個音的開始清晰。" },
+                    { q: "中音笛的 D (Re) 音指法是？", options: ["012", "0123 456", "0123", "0123 4567"], ans: 0, exp: "D音指法為 0123 456-。" },
+                    { q: "在樂譜上看到「V」記號，通常代表什麼意思？", options: ["重音", "換氣 (呼吸)", "跳過不吹", "勝利"], ans: 1, exp: "V 是換氣記號。" },
+                    { q: "比中音笛的音域低的是哪一個音域的直笛？", options: ["次中音笛", "高音笛", "超高音笛", "倍超高音笛"], ans: 0, exp: "F# = Gb。" },
+                    { q: "吹奏時身體應該？", options: ["彎腰駝背", "僵硬不動", "放鬆自然挺直", "躺著"], ans: 2, exp: "保持放鬆挺直有助於呼吸與運指。" },
+                    { q: "中音笛比高音笛的音域？", options: ["高五度", "低五度", "一樣高", "低八度"], ans: 1, exp: "高音笛是C調，中音笛是F調，中音笛比高音笛低純五度。" }
+                ]
+            }
+        ];
+
+        // --- 遊戲狀態變數 ---
+        let currentLevel = 0;
+        let currentQuestionIdx = 0;
+        let timerInterval;
+        let startTime;
+        let studentID = "";
+
+        // --- DOM 元素 ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const levelCompleteModal = document.getElementById('level-complete-modal');
+        const wrongModal = document.getElementById('wrong-modal');
+        const displayId = document.getElementById('display-id');
+        const levelIndicator = document.getElementById('level-indicator');
+        const timerDisplay = document.getElementById('timer');
+        const questionContainer = document.getElementById('question-container');
+        const questionText = document.getElementById('question-text');
+        const questionCounter = document.getElementById('question-counter');
+        const optionsContainer = document.getElementById('options-container');
+        const progressBar = document.getElementById('progress-bar');
+
+        // --- 遊戲邏輯 ---
+
+        function startGame() {
+            const idInput = document.getElementById('student-id');
+            const errorMsg = document.getElementById('error-msg');
+            const val = idInput.value.trim();
+
+            // 驗證 5 碼數字
+            if (!/^\d{5}$/.test(val)) {
+                errorMsg.classList.remove('hidden');
+                idInput.classList.add('border-red-500');
+                return;
+            }
+
+            studentID = val;
+            displayId.textContent = studentID;
+            
+            // UI 切換
+            startScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            gameScreen.classList.add('fade-in');
+
+            // 啟動計時與關卡
+            startTime = Date.now();
+            timerInterval = setInterval(updateTimer, 1000);
+            loadLevel(0);
+        }
+
+        function updateTimer() {
+            const now = Date.now();
+            const diff = Math.floor((now - startTime) / 1000);
+            const m = Math.floor(diff / 60).toString().padStart(2, '0');
+            const s = (diff % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `${m}:${s}`;
+        }
+
+        function loadLevel(levelIdx) {
+            currentLevel = levelIdx;
+            currentQuestionIdx = 0;
+            updateLevelDisplay();
+            loadQuestion();
+        }
+
+        function updateLevelDisplay() {
+            levelIndicator.textContent = `Level ${currentLevel + 1}: ${quizData[currentLevel].title}`;
+        }
+
+        function loadQuestion() {
+            const qData = quizData[currentLevel].questions[currentQuestionIdx];
+            
+            // 更新進度與題目文字
+            questionText.textContent = qData.q;
+            questionCounter.textContent = `${currentQuestionIdx + 1} / 20`;
+            const progress = (currentQuestionIdx / 20) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // 生成選項
+            optionsContainer.innerHTML = '';
+            qData.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full bg-white hover:bg-indigo-50 border border-indigo-100 text-gray-800 font-semibold py-3 px-4 rounded shadow-sm text-left btn-option flex items-center";
+                btn.innerHTML = `<span class="bg-indigo-100 text-indigo-700 w-8 h-8 rounded-full flex items-center justify-center mr-3 text-sm font-bold">${String.fromCharCode(65+idx)}</span> ${opt}`;
+                btn.onclick = () => checkAnswer(idx);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIdx) {
+            const qData = quizData[currentLevel].questions[currentQuestionIdx];
+            const correctIdx = qData.ans;
+
+            // 鎖定所有按鈕防止重複點擊
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach(btn => btn.disabled = true);
+
+            if (selectedIdx === correctIdx) {
+                // 答對
+                buttons[selectedIdx].classList.remove('bg-white');
+                buttons[selectedIdx].classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                
+                setTimeout(() => {
+                    nextQuestion();
+                }, 500); // 0.5秒後下一題
+            } else {
+                // 答錯
+                buttons[selectedIdx].classList.remove('bg-white');
+                buttons[selectedIdx].classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                
+                // 顯示詳解 Modal
+                showWrongModal(qData.options[correctIdx], qData.exp);
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestionIdx++;
+            if (currentQuestionIdx >= 20) {
+                // 關卡完成
+                showLevelComplete();
+            } else {
+                loadQuestion();
+            }
+        }
+
+        function showWrongModal(correctAnswer, explanation) {
+            document.getElementById('correct-answer-text').textContent = correctAnswer;
+            document.getElementById('explanation-text').textContent = explanation;
+            wrongModal.classList.remove('hidden');
+        }
+
+        function restartLevel() {
+            wrongModal.classList.add('hidden');
+            currentQuestionIdx = 0; // 重置該關卡
+            loadQuestion();
+        }
+
+        function showLevelComplete() {
+            document.getElementById('level-complete-title').textContent = `恭喜通過 ${quizData[currentLevel].title}！`;
+            document.getElementById('badge-name').textContent = quizData[currentLevel].badge;
+            levelCompleteModal.classList.remove('hidden');
+        }
+
+        function nextLevel() {
+            levelCompleteModal.classList.add('hidden');
+            if (currentLevel + 1 < quizData.length) {
+                loadLevel(currentLevel + 1);
+            } else {
+                gameComplete();
+            }
+        }
+
+        function gameComplete() {
+            clearInterval(timerInterval);
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            
+            document.getElementById('final-id').textContent = studentID;
+            document.getElementById('final-time').textContent = timerDisplay.textContent;
+        }
+
+    </script>
+</body>
+</html>
